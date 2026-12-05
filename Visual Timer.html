@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Timer">
+<title>Visual Timer</title>
+<style>
+/*
+VOICE: calm, predictable, low-stimulation; picture + one word, like a picture-card schedule
+IDEA: the classic "time disappearing" disc timer with a picture card in the middle
+PICTURE: huge shrinking disc; flat, thick-outlined pictograms of one object each
+COLOUR: warm white ground, green -> orange -> red disc, calm green finish screen
+TYPE: system sans, very large numbers, single-word labels
+LAYOUT: setup (time, picture, sound, Start) -> full-screen disc -> calm "now" card
+*/
+html,body{margin:0;padding:0;height:100%;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:rgba(0,0,0,0);}
+body{background:#fbf7f0;color:#1d2a33;font-family:"Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif;
+  -webkit-user-select:none;user-select:none;overflow:hidden;-webkit-text-size-adjust:100%;}
+.screen{position:absolute;top:0;left:0;right:0;bottom:0;display:none;}
+.screen.on{display:block;}
+svg{display:block;width:100%;height:100%;}
+
+/* setup */
+#setup{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:24px 16px 40px;text-align:center;}
+h1{font-size:32px;line-height:1.1;margin:4px 0 18px;font-weight:700;}
+.lbl{font-size:17px;color:#5b6770;margin:22px 0 10px;font-weight:600;}
+.time{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;
+  -webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;}
+.step{width:72px;height:72px;border-radius:36px;border:0;background:#e9e1d3;color:#1d2a33;font-size:40px;line-height:72px;
+  font-weight:700;padding:0;cursor:pointer;}
+.step:active{background:#d9cdb8;}
+#mins{font-size:92px;font-weight:700;min-width:180px;line-height:1;}
+#mins small{display:block;font-size:20px;font-weight:600;color:#5b6770;margin-top:4px;}
+.row{text-align:center;font-size:0;max-width:760px;margin:0 auto;}
+.chip{display:inline-block;margin:6px;min-width:76px;height:54px;padding:0 14px;border-radius:27px;border:3px solid #e9e1d3;
+  background:#fff;font-size:19px;font-weight:700;color:#1d2a33;cursor:pointer;vertical-align:middle;}
+.chip.sel{border-color:#1d2a33;background:#1d2a33;color:#fff;}
+.card{display:inline-block;vertical-align:top;margin:7px;width:132px;padding:10px 8px 8px;border-radius:20px;border:4px solid #e9e1d3;
+  background:#fff;cursor:pointer;color:#1d2a33;font-size:17px;font-weight:700;line-height:1.2;}
+.card .pic{width:96px;height:96px;margin:0 auto 6px;pointer-events:none;}
+.card span{display:block;min-height:42px;pointer-events:none;}
+.card.sel{border-color:#2f9e5b;background:#eef8f1;}
+.opt{font-size:17px;margin:10px auto 0;display:inline-block;text-align:left;}
+.opt input{width:24px;height:24px;vertical-align:middle;margin-right:8px;}
+#hear{margin-top:14px;height:52px;padding:0 24px;border-radius:26px;border:3px solid #1d2a33;background:#fff;font-size:19px;font-weight:700;color:#1d2a33;cursor:pointer;}
+#go{display:block;margin:26px auto 0;width:100%;max-width:420px;height:84px;border-radius:42px;border:0;
+  background:#2f9e5b;color:#fff;font-size:34px;font-weight:700;cursor:pointer;}
+#go:active{background:#257f49;}
+.tip{font-size:14px;color:#7a858c;margin:22px auto 0;max-width:540px;line-height:1.45;}
+
+/* running */
+#cv{position:absolute;top:0;left:0;}
+#cap{position:absolute;background:#fff;border-radius:50%;border:4px solid #e9e1d3;padding:8%;}
+#left{position:absolute;left:0;right:0;bottom:20px;text-align:center;font-size:34px;font-weight:700;}
+.ctl{position:absolute;top:16px;width:64px;height:64px;border-radius:32px;border:0;background:rgba(29,42,51,.10);
+  font-size:26px;font-weight:700;color:#1d2a33;padding:0;cursor:pointer;}
+#pause{right:16px;}
+#stop{left:16px;}
+#paused{position:absolute;top:30px;left:0;right:0;text-align:center;font-size:24px;font-weight:700;color:#5b6770;display:none;}
+
+/* done: calm, no flashing */
+#done{background:#e6f3ea;text-align:center;}
+#doneCard{width:min(62vw,62vh);width:62vmin;height:62vmin;margin:9vh auto 0;background:#fff;border-radius:36px;border:6px solid #2f9e5b;padding:7%;}
+#doneText{font-size:46px;font-weight:700;margin-top:22px;padding:0 20px;color:#1d2a33;}
+#doneBtns{margin-top:26px;}
+#doneBtns button{height:66px;padding:0 30px;margin:0 8px;border-radius:33px;border:0;font-size:24px;font-weight:700;cursor:pointer;}
+#again{background:#2f9e5b;color:#fff;}
+#replay{background:#fff;color:#1d2a33;border:3px solid #1d2a33 !important;}
+@media (max-height:640px){#doneCard{width:48vmin;height:48vmin;margin-top:5vh}#doneText{font-size:36px;margin-top:12px}}
+</style>
+</head>
+<body>
+
+<div id="setup" class="screen on">
+  <h1>Visual timer</h1>
+
+  <div class="time">
+    <button class="step" id="minus" aria-label="Less time">&minus;</button>
+    <div id="mins">5<small>minutes</small></div>
+    <button class="step" id="plus" aria-label="More time">+</button>
+  </div>
+  <div class="row" id="presets" style="margin-top:12px"></div>
+
+  <div class="lbl">What happens next?</div>
+  <div class="row" id="acts"></div>
+
+  <div class="lbl">Voice language</div>
+  <div class="row" id="langs"></div>
+
+  <label class="opt"><input type="checkbox" id="voice" checked>Say it out loud ("Toilet time!")</label><br>
+  <label class="opt"><input type="checkbox" id="warn" checked>1 minute warning ("One more minute…")</label><br>
+  <label class="opt"><input type="checkbox" id="sound" checked>Soft chime</label><br>
+  <button id="hear">&#128264; Hear it</button>
+
+  <button id="go">Start</button>
+
+  <p class="tip">Tip: in Safari tap Share &rarr; "Add to Home Screen" to open it full screen. Set Settings &rarr; Display &amp; Brightness &rarr; Auto-Lock to "Never" so the screen stays on. Turn the side switch off silent mode so the voice can be heard.</p>
+</div>
+
+<div id="run" class="screen">
+  <canvas id="cv"></canvas>
+  <div id="cap"></div>
+  <div id="paused">Paused</div>
+  <button class="ctl" id="stop" aria-label="Stop">&#10005;</button>
+  <button class="ctl" id="pause" aria-label="Pause">II</button>
+  <div id="left"></div>
+</div>
+
+<div id="done" class="screen">
+  <div id="doneCard"></div>
+  <div id="doneText"></div>
+  <div id="doneBtns"><button id="replay">&#128264; Again</button><button id="again">OK</button></div>
+</div>
+
+<script>
+(function(){
+  // ---------- pictograms: one object, flat colour, thick outline ----------
+  var O = ' stroke="#1d2a33" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+  function svg(b){ return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' + b + '</svg>'; }
+  var PIC = {
+    toilet: svg(
+      '<rect x="18" y="12" width="28" height="36" rx="5" fill="#ffffff"' + O + '/>' +
+      '<rect x="24" y="20" width="10" height="5" rx="2" fill="#9fd3f0"' + O + ' stroke-width="3"/>' +
+      '<path d="M22 56 H84 C84 72 72 80 60 80 L62 90 H36 L40 78 C30 74 22 66 22 56 Z" fill="#ffffff"' + O + '/>' +
+      '<rect x="16" y="47" width="72" height="10" rx="5" fill="#9fd3f0"' + O + '/>'),
+    bath: svg(
+      '<path d="M22 50 V24 C22 14 36 14 36 24" fill="none"' + O + '/>' +
+      '<path d="M32 30 h8" fill="none"' + O + '/>' +
+      '<circle cx="48" cy="38" r="6" fill="#ffffff"' + O + ' stroke-width="3"/>' +
+      '<circle cx="62" cy="30" r="8" fill="#ffffff"' + O + ' stroke-width="3"/>' +
+      '<circle cx="76" cy="40" r="5" fill="#ffffff"' + O + ' stroke-width="3"/>' +
+      '<path d="M8 50 H92 V58 C92 72 82 80 68 80 H32 C18 80 8 72 8 58 Z" fill="#9fd3f0"' + O + '/>' +
+      '<path d="M24 80 L20 90 M76 80 L80 90" fill="none"' + O + '/>'),
+    eat: svg(
+      '<circle cx="50" cy="52" r="30" fill="#ffffff"' + O + '/>' +
+      '<circle cx="50" cy="52" r="19" fill="#f6d36b"' + O + ' stroke-width="3"/>' +
+      '<path d="M8 18 V36 C8 42 16 42 16 36 V18 M12 18 V86" fill="none"' + O + '/>' +
+      '<ellipse cx="88" cy="28" rx="6" ry="10" fill="#ffffff"' + O + '/><path d="M88 38 V86" fill="none"' + O + '/>'),
+    tidy: svg(
+      '<rect x="40" y="10" width="20" height="20" rx="3" fill="#e0453a"' + O + '/>' +
+      '<circle cx="28" cy="34" r="10" fill="#f6d36b"' + O + '/>' +
+      '<rect x="62" y="28" width="22" height="16" rx="3" fill="#5b8def"' + O + '/>' +
+      '<path d="M50 36 V48 M44 42 L50 48 L56 42" fill="none"' + O + '/>' +
+      '<path d="M12 52 H88 L82 90 H18 Z" fill="#c98b4e"' + O + '/>' +
+      '<path d="M10 52 H90" fill="none"' + O + '/>'),
+    shoes: svg(
+      '<path d="M10 72 C10 54 18 38 32 38 H46 L50 52 C62 56 76 58 84 62 C92 66 92 78 84 80 H12 Z" fill="#5b8def"' + O + '/>' +
+      '<path d="M10 72 H90" fill="none"' + O + '/>' +
+      '<path d="M40 48 L48 46 M44 56 L54 53 M50 62 L60 59" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>'),
+    teeth: svg(
+      '<path d="M30 10 C38 6 44 12 50 12 C56 12 62 6 70 10 C82 16 78 34 74 44 C71 52 70 64 64 64 C58 64 58 50 50 50 C42 50 42 64 36 64 C30 64 29 52 26 44 C22 34 18 16 30 10 Z" fill="#ffffff"' + O + '/>' +
+      '<rect x="8" y="80" width="58" height="9" rx="4" fill="#5b8def"' + O + '/>' +
+      '<rect x="66" y="72" width="26" height="17" rx="3" fill="#ffffff"' + O + '/>' +
+      '<path d="M72 72 V66 M79 72 V66 M86 72 V66" fill="none"' + O + ' stroke-width="3"/>'),
+    sleep: svg(
+      '<path d="M10 30 V88 M90 58 V88" fill="none"' + O + '/>' +
+      '<rect x="10" y="62" width="80" height="14" rx="3" fill="#ffffff"' + O + '/>' +
+      '<ellipse cx="26" cy="54" rx="12" ry="7" fill="#ffffff"' + O + '/>' +
+      '<circle cx="30" cy="44" r="9" fill="#f2c9a0"' + O + '/>' +
+      '<path d="M38 52 H90 V64 H38 Z" fill="#5b8def"' + O + '/>' +
+      '<path d="M62 18 H74 L62 32 H74 M80 8 H88 L80 18 H88" fill="none"' + O + ' stroke-width="3"/>'),
+    none: svg(
+      '<circle cx="50" cy="54" r="36" fill="#ffffff"' + O + '/>' +
+      '<path d="M50 54 V32 M50 54 L64 62" fill="none"' + O + ' stroke-width="5"/>' +
+      '<path d="M20 22 L30 14 M80 22 L70 14" fill="none"' + O + '/>')
+  };
+
+  var WORDS = {
+    en: {toilet:'Toilet time', bath:'Bath time', eat:'Time to eat', tidy:'Tidy up', shoes:'Shoes on', teeth:'Brush teeth', sleep:'Bed time', none:'Time is up',
+         warn:'One more minute. Then ', lc:true},
+    id: {toilet:'Waktunya ke toilet', bath:'Waktunya mandi', eat:'Waktunya makan', tidy:'Beres-beres mainan', shoes:'Pakai sepatu', teeth:'Sikat gigi', sleep:'Waktunya tidur', none:'Waktunya habis',
+         warn:'Satu menit lagi. Lalu, ', lc:true},
+    nl: {toilet:'Tijd voor de wc', bath:'Tijd voor bad', eat:'Tijd om te eten', tidy:'Opruimen', shoes:'Schoenen aan', teeth:'Tanden poetsen', sleep:'Bedtijd', none:'De tijd is op',
+         warn:'Nog één minuut. Dan ', lc:true}
+  };
+  var LANGS = [{k:'en', n:'English', t:'en-US'}, {k:'id', n:'Bahasa Indonesia', t:'id-ID'}, {k:'nl', n:'Nederlands', t:'nl-NL'}];
+  var ORDER = ['toilet','bath','eat','tidy','shoes','teeth','sleep','none'];
+  var PRESETS = [1,2,3,5,10,15];
+
+  var st = {mins:5, act:'toilet', lang:'en', voice:true, warn:true, sound:true};
+  try { var s = JSON.parse(localStorage.getItem('vt2') || 'null'); if (s) { for (var p in s) st[p] = s[p]; } } catch(e) {}
+  if (!PIC[st.act]) st.act = 'toilet';
+  if (!WORDS[st.lang]) st.lang = 'en';
+  function save(){ try { localStorage.setItem('vt2', JSON.stringify(st)); } catch(e) {} }
+
+  function $(id){ return document.getElementById(id); }
+  function show(id){
+    var a = ['setup','run','done'];
+    for (var i=0;i<a.length;i++) $(a[i]).className = 'screen' + (a[i]===id ? ' on' : '');
+  }
+  function word(k){ return WORDS[st.lang][k || st.act]; }
+
+  // ---------- setup ----------
+  function renderSetup(){
+    $('mins').innerHTML = st.mins + '<small>' + (st.mins===1 ? 'minute' : 'minutes') + '</small>';
+    var h = '', i;
+    for (i=0;i<PRESETS.length;i++) h += '<button class="chip' + (PRESETS[i]===st.mins?' sel':'') + '" data-m="' + PRESETS[i] + '">' + PRESETS[i] + ' min</button>';
+    $('presets').innerHTML = h;
+    h = '';
+    for (i=0;i<ORDER.length;i++) h += '<button class="card' + (ORDER[i]===st.act?' sel':'') + '" data-a="' + ORDER[i] + '"><div class="pic">' + PIC[ORDER[i]] + '</div><span>' + word(ORDER[i]) + '</span></button>';
+    $('acts').innerHTML = h;
+    h = '';
+    for (i=0;i<LANGS.length;i++) h += '<button class="chip' + (LANGS[i].k===st.lang?' sel':'') + '" data-l="' + LANGS[i].k + '">' + LANGS[i].n + '</button>';
+    $('langs').innerHTML = h;
+    $('voice').checked = st.voice; $('warn').checked = st.warn; $('sound').checked = st.sound;
+  }
+  function tap(el, fn){ el.addEventListener('click', fn, false); }
+  function attr(e, name, root){ var t = e.target; while (t && t !== root){ if (t.getAttribute && t.getAttribute(name)) return t.getAttribute(name); t = t.parentNode; } return null; }
+  tap($('minus'), function(){ st.mins = Math.max(1, st.mins - 1); save(); renderSetup(); });
+  tap($('plus'),  function(){ st.mins = Math.min(60, st.mins + 1); save(); renderSetup(); });
+  tap($('presets'), function(e){ var m = attr(e, 'data-m', this); if (m){ st.mins = +m; save(); renderSetup(); } });
+  tap($('acts'), function(e){ var a = attr(e, 'data-a', this); if (a){ st.act = a; save(); renderSetup(); } });
+  tap($('langs'), function(e){ var l = attr(e, 'data-l', this); if (l){ st.lang = l; save(); renderSetup(); } });
+  $('voice').addEventListener('change', function(){ st.voice = this.checked; save(); }, false);
+  $('warn').addEventListener('change', function(){ st.warn = this.checked; save(); }, false);
+  $('sound').addEventListener('change', function(){ st.sound = this.checked; save(); }, false);
+
+  // ---------- sound: chime (Web Audio) + voice (speech) ----------
+  var ac = null, synth = window.speechSynthesis || null;
+  function unlock(){
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC){
+        if (!ac) ac = new AC();
+        var b = ac.createBuffer(1, 1, 22050), src = ac.createBufferSource();
+        src.buffer = b; src.connect(ac.destination);
+        if (src.start) src.start(0); else src.noteOn(0);
+        if (ac.resume) ac.resume();
+      }
+    } catch(e) {}
+    // iOS only lets speech play after it has been started once from a tap
+    try { if (synth){ var u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } } catch(e) {}
+  }
+  function tone(freq, at, dur, vol){
+    if (!ac) return;
+    try {
+      var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
+      o.type = 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(ac.destination);
+      if (o.start) { o.start(t); o.stop(t + dur + 0.05); } else { o.noteOn(t); o.noteOff(t + dur + 0.05); }
+    } catch(e) {}
+  }
+  function bell(){ tone(784, 0, 1.4, 0.2); }
+  function chime(){ tone(523, 0, 1.0, 0.25); tone(659, 0.35, 1.0, 0.25); tone(784, 0.7, 1.6, 0.25); }
+  function langTag(){ for (var i=0;i<LANGS.length;i++) if (LANGS[i].k===st.lang) return LANGS[i].t; return 'en-US'; }
+  function pickVoice(tag){
+    try {
+      var vs = synth.getVoices(), pre = tag.slice(0,2).toLowerCase(), i;
+      for (i=0;i<vs.length;i++) if (vs[i].lang && vs[i].lang.replace('_','-').toLowerCase() === tag.toLowerCase()) return vs[i];
+      for (i=0;i<vs.length;i++) if (vs[i].lang && vs[i].lang.toLowerCase().indexOf(pre) === 0) return vs[i];
+    } catch(e) {}
+    return null;
+  }
+  function say(text, times){
+    if (!synth || !st.voice) return;
+    try {
+      synth.cancel();
+      var tag = langTag(), v = pickVoice(tag);
+      for (var i=0;i<(times||1);i++){
+        var u = new SpeechSynthesisUtterance(text + (i ? '' : '!'));
+        u.lang = tag; if (v) u.voice = v;
+        u.rate = 0.8; u.pitch = 1.1; u.volume = 1;
+        synth.speak(u);
+      }
+    } catch(e) {}
+  }
+  function warnText(){ var w = WORDS[st.lang]; var x = word(); return w.warn + (w.lc ? x.charAt(0).toLowerCase() + x.slice(1) : x); }
+  function announceEnd(){
+    if (st.sound) chime();
+    setTimeout(function(){ say(word(), 2); }, st.sound ? 1600 : 0);
+  }
+  tap($('hear'), function(){ unlock(); announceEnd(); });
+
+  // ---------- timer ----------
+  var total = 0, endAt = 0, leftMs = 0, paused = false, warned = false, raf = null;
+  var cv = $('cv'), cx = cv.getContext('2d'), cap = $('cap');
+  var W = 0, H = 0, dpr = 1;
+
+  function size(){
+    dpr = window.devicePixelRatio || 1;
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    draw();
+  }
+  window.addEventListener('resize', size, false);
+  window.addEventListener('orientationchange', function(){ setTimeout(size, 300); }, false);
+
+  function colour(f){ return f > 0.5 ? '#2f9e5b' : (f > 0.2 ? '#f29a2e' : '#e0453a'); }
+  function fmt(ms){
+    var s = Math.ceil(ms / 1000), m = Math.floor(s / 60); s = s % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function draw(){
+    if (!W) return;
+    var f = total ? Math.max(0, leftMs / total) : 0;
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx.clearRect(0, 0, W, H);
+    var r = Math.min(W, H - 140) * 0.44, x = W / 2, y = (H - 40) / 2 + 20, i, a;
+    if (r < 60) r = 60;
+    cx.beginPath(); cx.arc(x, y, r + 14, 0, Math.PI * 2); cx.fillStyle = '#ffffff'; cx.fill();
+    cx.lineWidth = 6; cx.strokeStyle = '#e9e1d3'; cx.stroke();
+    cx.strokeStyle = '#c9bfae'; cx.lineWidth = 3;
+    for (i=0;i<12;i++){
+      a = -Math.PI/2 + i * Math.PI / 6;
+      cx.beginPath();
+      cx.moveTo(x + Math.cos(a) * (r + 2), y + Math.sin(a) * (r + 2));
+      cx.lineTo(x + Math.cos(a) * (r + 12), y + Math.sin(a) * (r + 12));
+      cx.stroke();
+    }
+    if (f > 0){
+      var s0 = -Math.PI / 2;
+      cx.beginPath(); cx.moveTo(x, y); cx.arc(x, y, r, s0, s0 + f * Math.PI * 2, false); cx.closePath();
+      cx.fillStyle = colour(f); cx.fill();
+    }
+    // picture card in the centre (HTML on top of the canvas)
+    var d = Math.round(r * 0.8);
+    cap.style.width = d + 'px'; cap.style.height = d + 'px';
+    cap.style.left = Math.round(x - d / 2) + 'px'; cap.style.top = Math.round(y - d / 2) + 'px';
+    $('left').innerHTML = fmt(leftMs);
+  }
+
+  function loop(){
+    if (paused) return;
+    leftMs = Math.max(0, endAt - Date.now());
+    if (st.warn && !warned && total > 90000 && leftMs <= 60000){
+      warned = true;
+      if (st.sound) bell();
+      setTimeout(function(){ say(warnText(), 1); }, st.sound ? 900 : 0);
+    }
+    draw();
+    if (leftMs <= 0){ finish(); return; }
+    raf = (window.requestAnimationFrame || function(fn){ return setTimeout(fn, 100); })(loop);
+  }
+  function stopLoop(){ if (raf){ (window.cancelAnimationFrame || clearTimeout)(raf); raf = null; } }
+
+  function start(){
+    unlock();
+    total = st.mins * 60000; leftMs = total; endAt = Date.now() + total;
+    paused = false; warned = false;
+    cap.innerHTML = PIC[st.act];
+    $('paused').style.display = 'none'; $('pause').innerHTML = 'II';
+    show('run'); size(); loop();
+  }
+  function finish(){
+    stopLoop();
+    $('doneCard').innerHTML = PIC[st.act];
+    $('doneText').innerHTML = word() + '!';
+    show('done');
+    announceEnd();
+  }
+
+  tap($('go'), start);
+  tap($('pause'), function(){
+    if (!paused){ paused = true; stopLoop(); leftMs = Math.max(0, endAt - Date.now()); $('paused').style.display = 'block'; this.innerHTML = '&#9654;'; }
+    else { paused = false; endAt = Date.now() + leftMs; $('paused').style.display = 'none'; this.innerHTML = 'II'; loop(); }
+  });
+  tap($('stop'), function(){ stopLoop(); try { synth && synth.cancel(); } catch(e) {} show('setup'); renderSetup(); });
+  tap($('again'), function(){ try { synth && synth.cancel(); } catch(e) {} show('setup'); renderSetup(); });
+  tap($('replay'), function(){ say(word(), 1); });
+
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && $('run').className.indexOf('on') > -1 && !paused) { stopLoop(); loop(); } }, false);
+  if (synth && synth.getVoices) { try { synth.getVoices(); } catch(e) {} }
+
+  renderSetup();
+})();
+</script>
+</body>
+</html>
