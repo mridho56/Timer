@@ -52,6 +52,19 @@ h1{font-size:32px;line-height:1.1;margin:0 0 16px;font-weight:800;}
 #go{display:block;margin:20px auto 0;width:100%;max-width:440px;height:84px;border-radius:42px;border:0;background:#2f9e5b;color:#fff;font-size:34px;font-weight:800;}
 .tip{font-size:14px;font-weight:600;color:#7a858c;margin:20px auto 0;max-width:560px;line-height:1.45;}
 
+.slots{font-size:0;text-align:center;}
+.slot{display:inline-block;vertical-align:top;width:210px;margin:0 10px;font-size:18px;}
+.slot .lbl{text-align:center;}
+.slotBtn{border:0;padding:0;background:none;border-radius:16px;box-shadow:0 0 0 4px #fbf7f0,0 0 0 9px #2f9e5b;}
+.chg{display:block;margin:14px auto 0;height:44px;padding:0 20px;border-radius:22px;border:3px solid #1d2a33;background:#fff;font-size:16px;font-weight:800;color:#1d2a33;}
+#slotArrow{display:inline-block;vertical-align:top;margin-top:110px;}
+#pick{background:#fbf7f0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 12px 40px;z-index:4;}
+#pickHead{position:relative;padding:20px 70px 8px;}
+#pickTitle{font-size:28px;font-weight:800;}
+#pickClose{position:absolute;right:8px;top:12px;width:56px;height:56px;border-radius:28px;border:0;background:#e9e1d3;font-size:22px;font-weight:800;color:#1d2a33;}
+.cat{max-width:740px;margin:14px auto 0;text-align:left;}
+.cat h3{font-size:19px;font-weight:800;margin:0 0 4px 6px;}
+
 /* run */
 #ft{padding-top:10px;font-size:0;white-space:nowrap;}
 .ftc{display:inline-block;vertical-align:top;}
@@ -108,8 +121,7 @@ h1{font-size:32px;line-height:1.1;margin:0 0 16px;font-weight:800;}
 
 <div id="setup" class="screen on">
   <h1>Visual timer</h1>
-  <div class="sec"><div class="lbl">First <span>— what he does now</span></div><div class="tiles" id="firstTiles"></div></div>
-  <div class="sec"><div class="lbl">Then <span>— what comes next</span></div><div class="tiles" id="thenTiles"></div></div>
+  <div class="sec" id="slots"></div>
   <div class="sec">
     <div class="time"><button class="step" id="minus" aria-label="Less time">&minus;</button><div id="mins"></div><button class="step" id="plus" aria-label="More time">+</button></div>
     <div class="chips" id="presets"></div>
@@ -120,6 +132,8 @@ h1{font-size:32px;line-height:1.1;margin:0 0 16px;font-weight:800;}
   <button id="go">Start</button>
   <p class="tip">Add to Home Screen (Share &rarr; Add to Home Screen) to open it full screen. Set Auto-Lock to Never, turn off silent mode, and use Guided Access (triple-click Home) so he can't leave the app.</p>
 </div>
+
+<div id="pick" class="screen"><div id="pickHead"><button id="pickClose" aria-label="Close">&#10005;</button><div id="pickTitle"></div></div><div id="pickBody"></div></div>
 
 <div id="run" class="screen">
   <div id="ft"></div>
@@ -165,42 +179,77 @@ h1{font-size:32px;line-height:1.1;margin:0 0 16px;font-weight:800;}
 
 <script>
 (function(){
-  var ICONS = {"wc": "<rect x=\"26\" y=\"12\" width=\"20\" height=\"26\" rx=\"4\" fill=\"#fff\" stroke=\"none\"/><rect x=\"20\" y=\"38\" width=\"58\" height=\"7\" rx=\"3\" fill=\"#fff\" stroke=\"none\"/><path d=\"M26 47 H74 C74 58 64 64 56 64 L58 72 H40 L42 64 C32 60 26 54 26 47 Z\" fill=\"#fff\" stroke=\"none\"/>", "bad": "<path d=\"M20 40 V20 C20 11 33 11 33 20\"/><circle cx=\"52\" cy=\"30\" r=\"8\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"72\" cy=\"22\" r=\"4\"/><circle cx=\"82\" cy=\"32\" r=\"3\"/><path d=\"M10 40 H90 V46 C90 58 82 64 70 64 H30 C18 64 10 58 10 46 Z\" fill=\"#fff\" stroke=\"none\"/><path d=\"M24 64 L20 72 M76 64 L80 72\"/>", "eten": "<circle cx=\"50\" cy=\"40\" r=\"22\"/><circle cx=\"50\" cy=\"40\" r=\"13\" stroke-width=\"2.5\"/><path d=\"M12 16 V28 C12 33 20 33 20 28 V16 M16 16 V68\"/><path d=\"M84 16 C91 23 91 35 84 40 V68\"/>", "drinken": "<path d=\"M30 12 L36 68 H64 L70 12 Z\"/><path d=\"M32 32 L36 68 H64 L68 32 Z\" fill=\"#fff\" stroke=\"none\"/>", "bed": "<path d=\"M10 28 V70 M90 50 V70\"/><rect x=\"10\" y=\"52\" width=\"80\" height=\"8\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"24\" cy=\"44\" r=\"7\" fill=\"#fff\" stroke=\"none\"/><path d=\"M34 40 H90 V52 H34 Z\" fill=\"#fff\" stroke=\"none\"/><path d=\"M70 8 A12 12 0 1 0 84 24 A9 9 0 1 1 70 8 Z\" fill=\"#fff\" stroke=\"none\"/>", "tanden": "<path d=\"M34 8 C40 5 45 10 50 10 C55 10 60 5 66 8 C76 13 72 28 69 36 C67 42 66 52 61 52 C56 52 56 42 50 42 C44 42 44 52 39 52 C34 52 33 42 31 36 C28 28 24 13 34 8 Z\" fill=\"#fff\" stroke=\"none\"/><rect x=\"14\" y=\"60\" width=\"48\" height=\"7\" rx=\"3\" fill=\"#fff\" stroke=\"none\"/><rect x=\"62\" y=\"56\" width=\"22\" height=\"13\" rx=\"2\" fill=\"#fff\" stroke=\"none\"/>", "school": "<path d=\"M12 34 L50 12 L88 34 Z\" fill=\"#fff\" stroke=\"none\"/><rect x=\"20\" y=\"34\" width=\"60\" height=\"36\"/><rect x=\"44\" y=\"50\" width=\"12\" height=\"20\" fill=\"#fff\" stroke=\"none\"/><rect x=\"28\" y=\"42\" width=\"10\" height=\"10\" fill=\"#fff\" stroke=\"none\"/><rect x=\"62\" y=\"42\" width=\"10\" height=\"10\" fill=\"#fff\" stroke=\"none\"/>", "spelen": "<rect x=\"16\" y=\"42\" width=\"24\" height=\"24\" rx=\"3\" fill=\"#fff\" stroke=\"none\"/><rect x=\"46\" y=\"42\" width=\"24\" height=\"24\" rx=\"3\"/><rect x=\"31\" y=\"14\" width=\"24\" height=\"24\" rx=\"3\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"82\" cy=\"58\" r=\"8\" fill=\"#fff\" stroke=\"none\"/>", "tekenen": "<path d=\"M24 52 L64 12 L76 24 L36 64 L20 68 Z\" fill=\"#fff\" stroke=\"none\"/><path d=\"M12 72 C26 60 38 76 52 66 S78 68 88 60\"/>", "tablet": "<rect x=\"28\" y=\"6\" width=\"44\" height=\"66\" rx=\"6\"/><rect x=\"34\" y=\"14\" width=\"32\" height=\"44\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"50\" cy=\"65\" r=\"2.5\" fill=\"#fff\" stroke=\"none\"/>", "tv": "<path d=\"M38 6 L50 18 L62 6\"/><rect x=\"12\" y=\"18\" width=\"76\" height=\"50\" rx=\"6\"/><rect x=\"20\" y=\"26\" width=\"60\" height=\"34\" fill=\"#fff\" stroke=\"none\"/><ellipse cx=\"50\" cy=\"43\" rx=\"15\" ry=\"9\" fill=\"#111\" stroke=\"none\"/><circle cx=\"50\" cy=\"43\" r=\"4.5\" fill=\"#fff\" stroke=\"none\"/>", "buiten": "<circle cx=\"34\" cy=\"28\" r=\"18\" fill=\"#fff\" stroke=\"none\"/><rect x=\"30\" y=\"42\" width=\"8\" height=\"28\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"72\" cy=\"26\" r=\"6\" fill=\"#fff\" stroke=\"none\"/><path d=\"M72 32 V52 M72 52 L64 70 M72 52 L80 70 M60 38 L84 38 M8 70 H92\"/>", "boek": "<path d=\"M50 24 C40 16 22 16 12 20 V62 C22 58 40 58 50 66 C60 58 78 58 88 62 V20 C78 16 60 16 50 24 Z\" fill=\"#fff\" stroke=\"none\"/><path d=\"M50 26 V64\" stroke=\"#111\" stroke-width=\"3\"/>", "fietsen": "<circle cx=\"24\" cy=\"52\" r=\"16\"/><circle cx=\"76\" cy=\"52\" r=\"16\"/><path d=\"M24 52 L42 30 H64 L76 52 M42 30 L52 52 L64 30 M24 52 H52 M36 22 H48 M62 20 L64 30 M58 20 H68\"/>"};
-  var FIRST = ['spelen','tekenen','tablet','tv','buiten','boek','fietsen'];
-  var THEN  = ['wc','bad','eten','drinken','bed','tanden','school'];
+  var ICONS = {"wc": "<rect x=\"26\" y=\"12\" width=\"20\" height=\"26\" rx=\"4\" fill=\"#fff\" stroke=\"none\"/><rect x=\"20\" y=\"38\" width=\"58\" height=\"7\" rx=\"3\" fill=\"#fff\" stroke=\"none\"/><path d=\"M26 47 H74 C74 58 64 64 56 64 L58 72 H40 L42 64 C32 60 26 54 26 47 Z\" fill=\"#fff\" stroke=\"none\"/>", "bad": "<path d=\"M20 40 V20 C20 11 33 11 33 20\"/><circle cx=\"52\" cy=\"30\" r=\"8\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"72\" cy=\"22\" r=\"4\"/><circle cx=\"82\" cy=\"32\" r=\"3\"/><path d=\"M10 40 H90 V46 C90 58 82 64 70 64 H30 C18 64 10 58 10 46 Z\" fill=\"#fff\" stroke=\"none\"/><path d=\"M24 64 L20 72 M76 64 L80 72\"/>", "eten": "<circle cx=\"50\" cy=\"40\" r=\"22\"/><circle cx=\"50\" cy=\"40\" r=\"13\" stroke-width=\"2.5\"/><path d=\"M12 16 V28 C12 33 20 33 20 28 V16 M16 16 V68\"/><path d=\"M84 16 C91 23 91 35 84 40 V68\"/>", "drinken": "<path d=\"M30 12 L36 68 H64 L70 12 Z\"/><path d=\"M32 32 L36 68 H64 L68 32 Z\" fill=\"#fff\" stroke=\"none\"/>", "bed": "<path d=\"M10 28 V70 M90 50 V70\"/><rect x=\"10\" y=\"52\" width=\"80\" height=\"8\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"24\" cy=\"44\" r=\"7\" fill=\"#fff\" stroke=\"none\"/><path d=\"M34 40 H90 V52 H34 Z\" fill=\"#fff\" stroke=\"none\"/><path d=\"M70 8 A12 12 0 1 0 84 24 A9 9 0 1 1 70 8 Z\" fill=\"#fff\" stroke=\"none\"/>", "tanden": "<path d=\"M34 8 C40 5 45 10 50 10 C55 10 60 5 66 8 C76 13 72 28 69 36 C67 42 66 52 61 52 C56 52 56 42 50 42 C44 42 44 52 39 52 C34 52 33 42 31 36 C28 28 24 13 34 8 Z\" fill=\"#fff\" stroke=\"none\"/><rect x=\"14\" y=\"60\" width=\"48\" height=\"7\" rx=\"3\" fill=\"#fff\" stroke=\"none\"/><rect x=\"62\" y=\"56\" width=\"22\" height=\"13\" rx=\"2\" fill=\"#fff\" stroke=\"none\"/>", "school": "<path d=\"M12 34 L50 12 L88 34 Z\" fill=\"#fff\" stroke=\"none\"/><rect x=\"20\" y=\"34\" width=\"60\" height=\"36\"/><rect x=\"44\" y=\"50\" width=\"12\" height=\"20\" fill=\"#fff\" stroke=\"none\"/><rect x=\"28\" y=\"42\" width=\"10\" height=\"10\" fill=\"#fff\" stroke=\"none\"/><rect x=\"62\" y=\"42\" width=\"10\" height=\"10\" fill=\"#fff\" stroke=\"none\"/>", "spelen": "<rect x=\"16\" y=\"42\" width=\"24\" height=\"24\" rx=\"3\" fill=\"#fff\" stroke=\"none\"/><rect x=\"46\" y=\"42\" width=\"24\" height=\"24\" rx=\"3\"/><rect x=\"31\" y=\"14\" width=\"24\" height=\"24\" rx=\"3\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"82\" cy=\"58\" r=\"8\" fill=\"#fff\" stroke=\"none\"/>", "tekenen": "<path d=\"M24 52 L64 12 L76 24 L36 64 L20 68 Z\" fill=\"#fff\" stroke=\"none\"/><path d=\"M12 72 C26 60 38 76 52 66 S78 68 88 60\"/>", "tablet": "<rect x=\"28\" y=\"6\" width=\"44\" height=\"66\" rx=\"6\"/><rect x=\"34\" y=\"14\" width=\"32\" height=\"44\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"50\" cy=\"65\" r=\"2.5\" fill=\"#fff\" stroke=\"none\"/>", "tv": "<path d=\"M38 6 L50 18 L62 6\"/><rect x=\"12\" y=\"18\" width=\"76\" height=\"50\" rx=\"6\"/><rect x=\"20\" y=\"26\" width=\"60\" height=\"34\" fill=\"#fff\" stroke=\"none\"/><ellipse cx=\"50\" cy=\"43\" rx=\"15\" ry=\"9\" fill=\"#111\" stroke=\"none\"/><circle cx=\"50\" cy=\"43\" r=\"4.5\" fill=\"#fff\" stroke=\"none\"/>", "buiten": "<circle cx=\"34\" cy=\"28\" r=\"18\" fill=\"#fff\" stroke=\"none\"/><rect x=\"30\" y=\"42\" width=\"8\" height=\"28\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"72\" cy=\"26\" r=\"6\" fill=\"#fff\" stroke=\"none\"/><path d=\"M72 32 V52 M72 52 L64 70 M72 52 L80 70 M60 38 L84 38 M8 70 H92\"/>", "boek": "<path d=\"M50 24 C40 16 22 16 12 20 V62 C22 58 40 58 50 66 C60 58 78 58 88 62 V20 C78 16 60 16 50 24 Z\" fill=\"#fff\" stroke=\"none\"/><path d=\"M50 26 V64\" stroke=\"#111\" stroke-width=\"3\"/>", "fietsen": "<circle cx=\"24\" cy=\"52\" r=\"16\"/><circle cx=\"76\" cy=\"52\" r=\"16\"/><path d=\"M24 52 L42 30 H64 L76 52 M42 30 L52 52 L64 30 M24 52 H52 M36 22 H48 M62 20 L64 30 M58 20 H68\"/>", "opstaan": "<path d=\"M10 40 V70 M90 56 V70\"/><rect x=\"10\" y=\"58\" width=\"80\" height=\"7\" fill=\"#fff\" stroke=\"none\"/><rect x=\"40\" y=\"46\" width=\"50\" height=\"12\" rx=\"2\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"26\" cy=\"22\" r=\"7\" fill=\"#fff\" stroke=\"none\"/><path d=\"M26 30 V52 M26 38 L14 26 M26 38 L38 26\"/><circle cx=\"78\" cy=\"18\" r=\"7\" fill=\"#fff\" stroke=\"none\"/><path d=\"M78 4 V7 M92 18 H89 M88 8 L86 10 M68 8 L70 10\"/>", "douchen": "<path d=\"M18 8 H44 V16\"/><path d=\"M34 16 H54 L58 24 H30 Z\" fill=\"#fff\" stroke=\"none\"/><path d=\"M34 30 V34 M44 30 V34 M54 30 V34 M39 36 V40 M49 36 V40\" stroke-width=\"3\"/><circle cx=\"44\" cy=\"46\" r=\"6\" fill=\"#fff\" stroke=\"none\"/><path d=\"M44 52 V64 M44 64 L38 72 M44 64 L50 72 M34 58 L44 55 L54 58\"/>", "aankleden": "<path d=\"M34 18 L44 12 H60 L70 18 L82 32 L72 38 V70 H32 V38 L22 32 Z\" fill=\"#fff\" stroke=\"none\"/><path d=\"M10 68 V34 M4 40 L10 34 L16 40\"/>", "uitkleden": "<path d=\"M34 18 L44 12 H60 L70 18 L82 32 L72 38 V70 H32 V38 L22 32 Z\" fill=\"#fff\" stroke=\"none\"/><path d=\"M10 34 V68 M4 62 L10 68 L16 62\"/>", "pyjama": "<path d=\"M22 22 L32 16 H48 L58 22 L68 34 L60 40 V70 H20 V40 L12 34 Z\" fill=\"#fff\" stroke=\"none\"/><path d=\"M40 26 V66\" stroke=\"#111\" stroke-width=\"3\"/><circle cx=\"34\" cy=\"34\" r=\"2.5\" fill=\"#111\" stroke=\"none\"/><circle cx=\"34\" cy=\"48\" r=\"2.5\" fill=\"#111\" stroke=\"none\"/><path d=\"M76 8 A12 12 0 1 0 90 24 A9 9 0 1 1 76 8 Z\" fill=\"#fff\" stroke=\"none\"/>", "handen": "<path d=\"M14 10 H44 V18\"/><path d=\"M40 24 V30 M48 24 V30\" stroke-width=\"3\"/><path d=\"M28 40 C28 32 42 32 42 40 V64 C42 70 28 70 28 64 Z\" fill=\"#fff\" stroke=\"none\"/><path d=\"M28 50 L20 44\" stroke-width=\"6\"/><path d=\"M50 40 C50 32 64 32 64 40 V64 C64 70 50 70 50 64 Z\" fill=\"#fff\" stroke=\"none\"/><path d=\"M64 50 L72 44\" stroke-width=\"6\"/><path d=\"M80 30 V34 M86 40 V44 M76 46 V50\" stroke-width=\"3\"/>", "haren": "<rect x=\"12\" y=\"24\" width=\"76\" height=\"14\" rx=\"4\" fill=\"#fff\" stroke=\"none\"/><path d=\"M18 38 V64 M26 38 V64 M34 38 V64 M42 38 V64 M50 38 V64 M58 38 V64 M66 38 V64 M74 38 V64 M82 38 V64\" stroke-width=\"3.5\"/>", "fruit": "<circle cx=\"34\" cy=\"46\" r=\"20\" fill=\"#fff\" stroke=\"none\"/><path d=\"M34 26 V16\"/><path d=\"M36 20 C42 12 50 14 50 14 C48 22 40 22 36 20 Z\" fill=\"#fff\" stroke=\"none\"/><path d=\"M60 22 C66 46 78 58 92 54 C86 70 58 66 54 26 Z\" fill=\"#fff\" stroke=\"none\"/>", "lekkers": "<ellipse cx=\"50\" cy=\"40\" rx=\"20\" ry=\"14\" fill=\"#fff\" stroke=\"none\"/><path d=\"M32 40 L12 26 V54 Z\" fill=\"#fff\" stroke=\"none\"/><path d=\"M68 40 L88 26 V54 Z\" fill=\"#fff\" stroke=\"none\"/><path d=\"M42 30 L58 50 M50 27 L64 45\" stroke=\"#111\" stroke-width=\"3\"/>", "opruimen": "<path d=\"M14 44 H86 L80 72 H20 Z\" fill=\"#fff\" stroke=\"none\"/><rect x=\"22\" y=\"12\" width=\"18\" height=\"18\" rx=\"2\"/><circle cx=\"72\" cy=\"20\" r=\"8\" fill=\"#fff\" stroke=\"none\"/><path d=\"M52 14 V36 M45 29 L52 36 L59 29\"/>", "samen": "<circle cx=\"22\" cy=\"16\" r=\"7\" fill=\"#fff\" stroke=\"none\"/><path d=\"M22 24 V46 M22 46 L14 68 M22 46 L30 68 M10 34 L34 32\"/><circle cx=\"78\" cy=\"16\" r=\"7\" fill=\"#fff\" stroke=\"none\"/><path d=\"M78 24 V46 M78 46 L70 68 M78 46 L86 68 M66 32 L90 34\"/><circle cx=\"50\" cy=\"62\" r=\"8\" fill=\"#fff\" stroke=\"none\"/>", "auto": "<path d=\"M6 54 V42 L18 40 L30 24 H66 L80 40 L94 44 V54 Z\" fill=\"#fff\" stroke=\"none\"/><path d=\"M34 29 H47 V39 H25 Z\" fill=\"#111\" stroke=\"none\"/><path d=\"M52 29 H63 L72 39 H52 Z\" fill=\"#111\" stroke=\"none\"/><circle cx=\"28\" cy=\"56\" r=\"10\" fill=\"#fff\" stroke=\"none\" /><circle cx=\"28\" cy=\"56\" r=\"4\" fill=\"#111\" stroke=\"none\"/><circle cx=\"74\" cy=\"56\" r=\"10\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"74\" cy=\"56\" r=\"4\" fill=\"#111\" stroke=\"none\"/>", "boodschappen": "<path d=\"M6 14 H18 L30 52 H78 L88 24 H22\"/><path d=\"M26 34 H84 M48 24 L52 52 M66 24 L64 52\" stroke-width=\"3\"/><circle cx=\"34\" cy=\"64\" r=\"6\" fill=\"#fff\" stroke=\"none\"/><circle cx=\"74\" cy=\"64\" r=\"6\" fill=\"#fff\" stroke=\"none\"/>", "speeltuin": "<path d=\"M8 70 L20 12 H60 L72 70 M8 70 H92\"/><path d=\"M32 12 V46 M48 12 V46\"/><rect x=\"27\" y=\"46\" width=\"26\" height=\"6\" rx=\"2\" fill=\"#fff\" stroke=\"none\"/><path d=\"M76 70 V40 L92 70\" stroke-width=\"4\"/>", "wandelen": "<circle cx=\"50\" cy=\"12\" r=\"7\" fill=\"#fff\" stroke=\"none\"/><path d=\"M48 20 L44 44 M44 44 L34 68 M44 44 L56 66 M46 28 L34 40 M46 28 L60 36\"/><path d=\"M8 72 H22 M32 72 H46 M56 72 H70 M80 72 H92\" stroke-width=\"3\"/>", "zwemmen": "<circle cx=\"24\" cy=\"34\" r=\"7\" fill=\"#fff\" stroke=\"none\"/><path d=\"M30 38 L70 42 M40 38 C48 18 64 20 68 30\"/><path d=\"M6 56 Q16 48 26 56 T46 56 T66 56 T86 56 M14 68 Q24 60 34 68 T54 68 T74 68 T94 68\" stroke-width=\"4\"/>", "dokter": "<path d=\"M38 26 V16 H62 V26\"/><rect x=\"14\" y=\"26\" width=\"72\" height=\"44\" rx=\"7\" fill=\"#fff\" stroke=\"none\"/><rect x=\"44\" y=\"34\" width=\"12\" height=\"28\" fill=\"#111\" stroke=\"none\"/><rect x=\"36\" y=\"42\" width=\"28\" height=\"12\" fill=\"#111\" stroke=\"none\"/>", "kapper": "<circle cx=\"24\" cy=\"24\" r=\"10\"/><circle cx=\"24\" cy=\"60\" r=\"10\"/><path d=\"M32 30 L88 58 M32 54 L88 26\" stroke-width=\"6\"/><circle cx=\"58\" cy=\"42\" r=\"3\" fill=\"#fff\" stroke=\"none\"/>"};
+
+  var CATS = [
+    {n:{en:'Care',nl:'Verzorging',id:'Perawatan'}, k:['opstaan','aankleden','uitkleden','pyjama','wc','handen','douchen','bad','tanden','haren','bed']},
+    {n:{en:'Food & drink',nl:'Eten & drinken',id:'Makan & minum'}, k:['eten','drinken','fruit','lekkers']},
+    {n:{en:'Play',nl:'Spelen',id:'Bermain'}, k:['spelen','samen','tekenen','boek','tablet','tv','buiten','opruimen']},
+    {n:{en:'Going out',nl:'Naar buiten',id:'Pergi'}, k:['school','fietsen','auto','wandelen','speeltuin','zwemmen','boodschappen','dokter','kapper']}
+  ];
+  // [label on tile, what the voice says]
+  var W = {
+    opstaan:{nl:['opstaan','Opstaan'],en:['get up','Time to get up'],id:['bangun','Waktunya bangun']},
+    aankleden:{nl:['aankleden','Aankleden'],en:['get dressed','Time to get dressed'],id:['pakai baju','Waktunya pakai baju']},
+    uitkleden:{nl:['uitkleden','Uitkleden'],en:['undress','Time to undress'],id:['buka baju','Waktunya buka baju']},
+    pyjama:{nl:['pyjama aan','Pyjama aan'],en:['pyjamas on','Pyjamas on'],id:['pakai piyama','Waktunya pakai piyama']},
+    wc:{nl:['naar de wc','Naar de wc'],en:['toilet','Toilet time'],id:['ke toilet','Waktunya ke toilet']},
+    handen:{nl:['handen wassen','Handen wassen'],en:['wash hands','Wash your hands'],id:['cuci tangan','Waktunya cuci tangan']},
+    douchen:{nl:['douchen','Douchen'],en:['shower','Shower time'],id:['mandi shower','Waktunya mandi']},
+    bad:{nl:['in bad','Tijd voor bad'],en:['bath','Bath time'],id:['mandi','Waktunya mandi']},
+    tanden:{nl:['tanden poetsen','Tanden poetsen'],en:['brush teeth','Brush your teeth'],id:['sikat gigi','Waktunya sikat gigi']},
+    haren:{nl:['haren kammen','Haren kammen'],en:['comb hair','Time to comb your hair'],id:['sisir rambut','Waktunya sisir rambut']},
+    bed:{nl:['naar bed','Bedtijd'],en:['bed','Bed time'],id:['tidur','Waktunya tidur']},
+    eten:{nl:['eten','Tijd om te eten'],en:['eat','Time to eat'],id:['makan','Waktunya makan']},
+    drinken:{nl:['drinken','Tijd om te drinken'],en:['drink','Time to drink'],id:['minum','Waktunya minum']},
+    fruit:{nl:['fruit eten','Fruit eten'],en:['eat fruit','Time for fruit'],id:['makan buah','Waktunya makan buah']},
+    lekkers:{nl:['iets lekkers','Iets lekkers'],en:['treat','Treat time'],id:['camilan','Waktunya camilan']},
+    spelen:{nl:['spelen','Tijd om te spelen'],en:['play','Play time'],id:['main','Waktunya main']},
+    samen:{nl:['samen spelen','Samen spelen'],en:['play together','Play together'],id:['main bersama','Waktunya main bersama']},
+    tekenen:{nl:['tekenen','Tijd om te tekenen'],en:['drawing','Drawing time'],id:['menggambar','Waktunya menggambar']},
+    boek:{nl:['boek lezen','Boek lezen'],en:['read a book','Story time'],id:['baca buku','Waktunya baca buku']},
+    tablet:{nl:['tablet','Tablet tijd'],en:['tablet','Tablet time'],id:['tablet','Waktunya main tablet']},
+    tv:{nl:['tv kijken','Tv kijken'],en:['watch TV','TV time'],id:['nonton TV','Waktunya nonton TV']},
+    buiten:{nl:['buiten spelen','Buiten spelen'],en:['play outside','Time to play outside'],id:['main di luar','Waktunya main di luar']},
+    opruimen:{nl:['opruimen','Opruimen'],en:['tidy up','Tidy up time'],id:['beres-beres','Waktunya beres-beres']},
+    school:{nl:['naar school','Naar school'],en:['school','Time for school'],id:['ke sekolah','Waktunya ke sekolah']},
+    fietsen:{nl:['fietsen','Fietsen'],en:['ride the bike','Bike time'],id:['naik sepeda','Waktunya naik sepeda']},
+    auto:{nl:['met de auto','Met de auto'],en:['car','We go by car'],id:['naik mobil','Waktunya naik mobil']},
+    wandelen:{nl:['wandelen','Wandelen'],en:['walk','Time for a walk'],id:['jalan-jalan','Waktunya jalan-jalan']},
+    speeltuin:{nl:['speeltuin','Naar de speeltuin'],en:['playground','Playground time'],id:['taman bermain','Waktunya ke taman bermain']},
+    zwemmen:{nl:['zwemmen','Zwemmen'],en:['swimming','Swimming time'],id:['berenang','Waktunya berenang']},
+    boodschappen:{nl:['boodschappen','Boodschappen doen'],en:['shopping','Time to go shopping'],id:['belanja','Waktunya belanja']},
+    dokter:{nl:['naar de dokter','Naar de dokter'],en:['doctor','Time to see the doctor'],id:['ke dokter','Waktunya ke dokter']},
+    kapper:{nl:['naar de kapper','Naar de kapper'],en:['haircut','Haircut time'],id:['potong rambut','Waktunya potong rambut']}
+  };
   var PRESETS = [1,2,3,5,10,15];
   var LANGS = [{k:'en',n:'English',t:'en-US'},{k:'id',n:'Bahasa Indonesia',t:'id-ID'},{k:'nl',n:'Nederlands',t:'nl-NL'}];
 
   // label = word on the tile; say = what the voice says when it is time
   var T = {
-    en:{ label:{spelen:'play',tekenen:'drawing',tablet:'tablet',tv:'watch TV',buiten:'play outside',boek:'read a book',fietsen:'ride the bike',
-                wc:'toilet',bad:'bath',eten:'eat',drinken:'drink',bed:'bed',tanden:'brush teeth',school:'school'},
-         say:{wc:'Toilet time',bad:'Bath time',eten:'Time to eat',drinken:'Time to drink',bed:'Bed time',tanden:'Brush your teeth',school:'Time for school'},
+    en:{
          first:'FIRST', then:'THEN', now:'NOW', finished:'{x} is finished', warn:'One more minute. Then {y}.',
          replay:'Hear again', didit:'I did it!', great:'Great job!', star:'Here is your star.', stars:'Stars today: {n} of 5', back:'Back' },
-    id:{ label:{spelen:'main',tekenen:'menggambar',tablet:'tablet',tv:'nonton TV',buiten:'main di luar',boek:'baca buku',fietsen:'naik sepeda',
-                wc:'ke toilet',bad:'mandi',eten:'makan',drinken:'minum',bed:'tidur',tanden:'sikat gigi',school:'ke sekolah'},
-         say:{wc:'Waktunya ke toilet',bad:'Waktunya mandi',eten:'Waktunya makan',drinken:'Waktunya minum',bed:'Waktunya tidur',tanden:'Waktunya sikat gigi',school:'Waktunya ke sekolah'},
+    id:{
          first:'PERTAMA', then:'LALU', now:'SEKARANG', finished:'{x} selesai', warn:'Satu menit lagi. Lalu, {y}.',
          replay:'Dengar lagi', didit:'Aku sudah selesai!', great:'Hebat!', star:'Ini bintangmu.', stars:'Bintang hari ini: {n} dari 5', back:'Kembali' },
-    nl:{ label:{spelen:'spelen',tekenen:'tekenen',tablet:'tablet',tv:'tv kijken',buiten:'buiten spelen',boek:'boek lezen',fietsen:'fietsen',
-                wc:'naar de wc',bad:'in bad',eten:'eten',drinken:'drinken',bed:'naar bed',tanden:'tanden poetsen',school:'naar school'},
-         say:{wc:'Naar de wc',bad:'Tijd voor bad',eten:'Tijd om te eten',drinken:'Tijd om te drinken',bed:'Bedtijd',tanden:'Tanden poetsen',school:'Naar school'},
+    nl:{
          first:'EERST', then:'DAN', now:'NU', finished:'{x} is klaar', warn:'Nog één minuut. Dan {y}.',
          replay:'Nog eens horen', didit:'Ik ben klaar!', great:'Goed gedaan!', star:'Hier is je ster.', stars:'Sterren vandaag: {n} van 5', back:'Terug' }
   };
 
   var st = {mins:5, first:'spelen', then:'wc', lang:'nl', voice:true, warn:true, sound:true, reward:true, lock:true};
   try { var s = JSON.parse(localStorage.getItem('vt3') || 'null'); if (s) for (var p in s) st[p] = s[p]; } catch(e) {}
-  if (!ICONS[st.first]) st.first = 'spelen'; if (!ICONS[st.then]) st.then = 'wc'; if (!T[st.lang]) st.lang = 'nl';
+  if (!W[st.first]) st.first = 'spelen'; if (!W[st.then]) st.then = 'wc'; if (!T[st.lang]) st.lang = 'nl';
   function save(){ try { localStorage.setItem('vt3', JSON.stringify(st)); } catch(e) {} }
 
   function $(id){ return document.getElementById(id); }
   function L(){ return T[st.lang]; }
-  function lab(k){ return L().label[k]; }
+  function lab(k){ return W[k][st.lang][0]; }
+  function sayOf(k){ return W[k][st.lang][1]; }
   function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
   function lc(s){ return s.charAt(0).toLowerCase() + s.slice(1); }
-  function show(id){ var a=['setup','run','now','reward']; for (var i=0;i<a.length;i++) $(a[i]).className = 'screen' + (a[i]===id?' on':''); }
+  function show(id){ var a=['setup','pick','run','now','reward']; for (var i=0;i<a.length;i++) $(a[i]).className = 'screen' + (a[i]===id?' on':''); }
   function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
   function iconG(k, sw){ return '<g transform="translate(12 3) scale(.76)" stroke="#fff" stroke-width="'+(sw||5)+'" stroke-linecap="round" stroke-linejoin="round" fill="none">' + ICONS[k] + '</g>'; }
@@ -215,13 +264,14 @@ h1{font-size:32px;line-height:1.1;margin:0 0 16px;font-weight:800;}
   }
 
   // ---------- setup ----------
-  function tileSize(){ var w = Math.min(window.innerWidth, 760) - 32; return Math.max(60, Math.min(92, Math.floor(w / 7) - 12)); }
+  function tileSize(){ var w = Math.min(window.innerWidth, 760) - 24; return Math.max(64, Math.min(96, Math.floor(w / 7) - 12)); }
   function renderSetup(){
-    var ts = tileSize(), h = '', i;
-    for (i=0;i<FIRST.length;i++) h += '<button class="tb'+(FIRST[i]===st.first?' sel':'')+'" data-f="'+FIRST[i]+'">'+tile(FIRST[i], ts)+'</button>';
-    $('firstTiles').innerHTML = h; h = '';
-    for (i=0;i<THEN.length;i++) h += '<button class="tb'+(THEN[i]===st.then?' sel':'')+'" data-t="'+THEN[i]+'">'+tile(THEN[i], ts)+'</button>';
-    $('thenTiles').innerHTML = h;
+    var h = '', i;
+    h = '<div class="slots">' +
+      '<div class="slot"><div class="lbl">First <span>(now)</span></div><button class="slotBtn" data-pick="first">'+tile(st.first, 170)+'</button><button class="chg" data-pick="first">Change</button></div>' +
+      '<svg id="slotArrow" viewBox="0 0 60 40" width="50" height="34"><path d="M4 20 H50 M36 6 L52 20 L36 34" fill="none" stroke="#1d2a33" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '<div class="slot"><div class="lbl">Then <span>(next)</span></div><button class="slotBtn" data-pick="then">'+tile(st.then, 170)+'</button><button class="chg" data-pick="then">Change</button></div></div>';
+    $('slots').innerHTML = h;
     $('mins').innerHTML = st.mins + '<small>' + (st.mins===1?'minute':'minutes') + '</small>';
     h = ''; for (i=0;i<PRESETS.length;i++) h += '<button class="chip'+(PRESETS[i]===st.mins?' sel':'')+'" data-m="'+PRESETS[i]+'">'+PRESETS[i]+' min</button>';
     $('presets').innerHTML = h;
@@ -230,17 +280,32 @@ h1{font-size:32px;line-height:1.1;margin:0 0 16px;font-weight:800;}
     var O = [
       ['reward','Reward star when done','He taps the green button to earn a star'],
       ['lock','Child lock','No close button. Hold the lock 3 seconds to open the parent menu'],
-      ['voice','Say it out loud','The voice says "' + L().say[st.then] + '!"'],
-      ['warn','1 minute warning','"' + L().warn.replace('{y}', lc(L().say[st.then])) + '"'],
+      ['voice','Say it out loud','The voice says "' + sayOf(st.then) + '!"'],
+      ['warn','1 minute warning','"' + L().warn.replace('{y}', lc(sayOf(st.then))) + '"'],
       ['sound','Soft chime','A gentle bell with the voice']
     ];
     h = ''; for (i=0;i<O.length;i++) h += '<button class="opt'+(st[O[i][0]]?' on':'')+'" data-o="'+O[i][0]+'">'+O[i][1]+'<small>'+esc(O[i][2])+'</small><span class="sw"></span></button>';
     $('opts').innerHTML = h;
   }
+  // picker: all pictograms, grouped
+  var picking = null;
+  function openPick(which){
+    picking = which;
+    var ts = tileSize(), h = '', c, i, k, cur = st[which];
+    for (c=0;c<CATS.length;c++){
+      h += '<div class="cat"><h3>' + esc(CATS[c].n[st.lang]) + '</h3><div class="tiles">';
+      for (i=0;i<CATS[c].k.length;i++){ k = CATS[c].k[i]; h += '<button class="tb'+(k===cur?' sel':'')+'" data-k="'+k+'">'+tile(k, ts)+'</button>'; }
+      h += '</div></div>';
+    }
+    $('pickTitle').innerHTML = which === 'first' ? 'Choose First (now)' : 'Choose Then (next)';
+    $('pickBody').innerHTML = h;
+    show('pick'); $('pick').scrollTop = 0;
+  }
   function tap(el, fn){ el.addEventListener('click', fn, false); }
   function attr(e, name, root){ var t = e.target; while (t && t !== root){ if (t.getAttribute && t.getAttribute(name)) return t.getAttribute(name); t = t.parentNode; } return null; }
-  tap($('firstTiles'), function(e){ var v = attr(e,'data-f',this); if (v){ st.first = v; save(); renderSetup(); } });
-  tap($('thenTiles'),  function(e){ var v = attr(e,'data-t',this); if (v){ st.then = v; save(); renderSetup(); } });
+  tap($('slots'), function(e){ var v = attr(e,'data-pick',this); if (v) openPick(v); });
+  tap($('pickBody'), function(e){ var v = attr(e,'data-k',this); if (v && picking){ st[picking] = v; save(); show('setup'); renderSetup(); } });
+  tap($('pickClose'), function(){ show('setup'); });
   tap($('presets'), function(e){ var v = attr(e,'data-m',this); if (v){ st.mins = +v; save(); renderSetup(); } });
   tap($('langs'),   function(e){ var v = attr(e,'data-l',this); if (v){ st.lang = v; save(); renderSetup(); } });
   tap($('opts'),    function(e){ var v = attr(e,'data-o',this); if (v){ st[v] = !st[v]; save(); renderSetup(); } });
@@ -276,7 +341,7 @@ h1{font-size:32px;line-height:1.1;margin:0 0 16px;font-weight:800;}
     try { synth.cancel(); var tag = langTag(), v = pickVoice(tag);
       for (var i=0;i<(times||1);i++){ var u = new SpeechSynthesisUtterance(text); u.lang = tag; if (v) u.voice = v; u.rate = 0.8; u.pitch = 1.1; synth.speak(u); } } catch(e) {}
   }
-  function announceEnd(){ if (st.sound) chime(); setTimeout(function(){ say(L().say[st.then] + '!', 2); }, st.sound ? 1600 : 0); }
+  function announceEnd(){ if (st.sound) chime(); setTimeout(function(){ say(sayOf(st.then) + '!', 2); }, st.sound ? 1600 : 0); }
   tap($('hear'), function(){ unlock(); announceEnd(); });
 
   // ---------- timer ----------
@@ -321,7 +386,7 @@ h1{font-size:32px;line-height:1.1;margin:0 0 16px;font-weight:800;}
     leftMs = Math.max(0, endAt - Date.now());
     if (st.warn && !warned && total > 90000 && leftMs <= 60000){
       warned = true; if (st.sound) bell();
-      setTimeout(function(){ say(L().warn.replace('{y}', lc(L().say[st.then])), 1); }, st.sound ? 900 : 0);
+      setTimeout(function(){ say(L().warn.replace('{y}', lc(sayOf(st.then))), 1); }, st.sound ? 900 : 0);
     }
     draw();
     if (leftMs <= 0){ finish(); return; }
@@ -349,7 +414,7 @@ h1{font-size:32px;line-height:1.1;margin:0 0 16px;font-weight:800;}
     $('donePillTxt').innerHTML = esc(cap(L().finished.replace('{x}', lab(st.first))));
     $('nowLbl').innerHTML = L().now;
     $('nowCard').innerHTML = tile(st.then, big);
-    $('nowTxt').innerHTML = esc(L().say[st.then]) + '!';
+    $('nowTxt').innerHTML = esc(sayOf(st.then)) + '!';
     $('replay').innerHTML = '&#128264; ' + esc(L().replay);
     $('didit').innerHTML = '&#10003; ' + esc(L().didit);
     show('now'); announceEnd();
@@ -375,7 +440,7 @@ h1{font-size:32px;line-height:1.1;margin:0 0 16px;font-weight:800;}
     setTimeout(function(){ say(L().great, 1); }, st.sound ? 700 : 0);
   }
   tap($('didit'), function(){ if (st.reward) showReward(); else toSetup(); });
-  tap($('replay'), function(){ say(L().say[st.then] + '!', 1); });
+  tap($('replay'), function(){ say(sayOf(st.then) + '!', 1); });
   tap($('rwBack'), toSetup);
 
   // ---------- child lock: hold 3 seconds ----------
